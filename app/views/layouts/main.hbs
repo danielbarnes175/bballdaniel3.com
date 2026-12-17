@@ -39,6 +39,9 @@
     <script defer type="module" src="/js/swup.js"></script>
     <script defer src="/js/theme.js"></script>
     <script defer src="/js/summoning.js"></script>
+    {{#each scripts}}
+    <script type="text/javascript" src="{{script}}"></script>
+    {{/each}}
 </head>
 
 <body id="swup" class="main-background">

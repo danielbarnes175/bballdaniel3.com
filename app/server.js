@@ -64,7 +64,10 @@ const vendorScripts = {
     '/vendor/swup/forms-plugin.umd.js': '@swup/forms-plugin/dist/index.umd.js',
     '/vendor/swup/head-plugin.umd.js': '@swup/head-plugin/dist/index.umd.js',
     '/vendor/swup/scroll-plugin.umd.js': '@swup/scroll-plugin/dist/index.umd.js',
-    '/vendor/swup/scripts-plugin.umd.js': '@swup/scripts-plugin/dist/index.umd.js'
+    '/vendor/swup/scripts-plugin.umd.js': '@swup/scripts-plugin/dist/index.umd.js',
+    '/vendor/easymde/easymde.min.js': 'easymde/dist/easymde.min.js',
+    '/vendor/easymde/easymde.min.css': 'easymde/dist/easymde.min.css',
+    '/vendor/dompurify/purify.min.js': 'dompurify/dist/purify.min.js'
 };
 for (const [route, modulePath] of Object.entries(vendorScripts)) {
     app.get(route, (req, res) => {
@@ -72,6 +75,13 @@ for (const [route, modulePath] of Object.entries(vendorScripts)) {
         res.sendFile(path.join(__dirname, '..', 'node_modules', modulePath));
     });
 }
+app.use(
+    '/vendor/font-awesome',
+    express.static(path.join(__dirname, '..', 'node_modules', 'font-awesome'), {
+        fallthrough: false,
+        maxAge: '1d'
+    })
+);
 
 // Mastodon / Fediverse redirects
 app.get('/.well-known/webfinger', (req, res) => {

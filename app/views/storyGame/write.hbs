@@ -46,6 +46,32 @@
     const code = "{{code}}";
     const username = "{{username}}";
     socket.emit('join-room', code);
+    const maxContentLength = 20000;
+    const easyMDE = new EasyMDE({
+        element: document.querySelector('.story-textarea'),
+        autoDownloadFontAwesome: false,
+        toolbar: ["bold", "italic", "|", "preview"],
+        status: ["lines", "words"],
+        spellChecker: false,
+        renderingConfig: {
+            sanitizerFunction: (renderedHTML) => {
+                return DOMPurify.sanitize(renderedHTML, {
+                    ADD_TAGS: ['img', 'h1', 'h2', 'span'],
+                    ADD_ATTR: ['alt', 'title']
+                });
+            }
+        }
+    });
+    easyMDE.codemirror.on('beforeChange', (editor, change) => {
+        const currentLength = editor.getValue().length;
+        const replacedLength = editor.indexFromPos(change.to) - editor.indexFromPos(change.from);
+        const insertedLength = change.text.join('\n').length;
+        const nextLength = currentLength - replacedLength + insertedLength;
+
+        if (nextLength > maxContentLength && nextLength > currentLength) {
+            change.cancel();
+        }
+    });
     let time = {{ timeLeft }};
     const timerEl = document.getElementById('timer');
     const timerEl2 = document.getElementById('timer2');
@@ -81,7 +107,7 @@
             const response = await fetch('/api/getWritingPrompt');
             const data = await response.json();
 
-            document.querySelector('.story-textarea').value = data.prompt;
+            easyMDE.value(data.prompt);
         });
     }
 </script>
