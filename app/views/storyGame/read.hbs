@@ -1,17 +1,36 @@
-<h1>Reading Phase</h1>
+<div class="story-game-shell">
+    <header class="story-game-header story-reading-header">
+        <div>
+            <span class="story-game-eyebrow">Before your next turn</span>
+            <h1>Read the Story So Far</h1>
+            <p>Take a moment to catch up. The next writing turn begins when everyone is ready.</p>
+        </div>
+        <div class="story-timer" aria-label="Time remaining">
+            <span>Reading time</span>
+            <strong><span id="timer">{{timeLeft}}</span><small>s</small></strong>
+        </div>
+    </header>
 
-<p class="story-meta">Time Left: <span id="timer">{{timeLeft}}</span> seconds</p>
+    <div class="story-reading-grid">
+        <section class="story-panel story-reading-panel">
+            <div class="story-section-heading">
+                <div><span class="story-section-kicker">Coming up next</span><h2>Story #{{nextStoryIndex}}</h2></div>
+            </div>
+            <div class="resultsBox story-markdown story-content">{{{markdown nextContent}}}</div>
+        </section>
 
-<h3>Votes</h3>
-<ul id="vote-list">
-    {{#each voters}}
-    <li data-name="{{this}}">{{this}} - <span class="status">{{#if (includes ../votes
-            this)}}Voted{{else}}Waiting{{/if}}</span></li>
-    {{/each}}
-</ul>
-
-<button id="vote-btn">I'm ready to continue</button>
-<div class="resultsBox story-markdown story-content">{{{markdown nextContent}}}</div>
+        <aside class="story-panel story-ready-panel">
+            <span class="story-section-kicker">Lobby status</span>
+            <h2>Ready to write?</h2>
+            <ul class="story-ready-list" id="vote-list">
+                {{#each voters}}
+                <li data-name="{{this}}"><span>{{this}}</span><span class="status {{#if (includes ../votes this)}}is-ready{{/if}}">{{#if (includes ../votes this)}}Ready{{else}}Reading{{/if}}</span></li>
+                {{/each}}
+            </ul>
+            <button class="story-button story-button--primary story-button--wide" id="vote-btn">I'm Ready to Continue</button>
+        </aside>
+    </div>
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">
@@ -49,9 +68,11 @@
             const name = li.getAttribute('data-name');
             const status = li.querySelector('.status');
             if (votes.includes(name)) {
-                status.textContent = 'Voted';
+                status.textContent = 'Ready';
+                status.classList.add('is-ready');
             } else {
-                status.textContent = 'Waiting';
+                status.textContent = 'Reading';
+                status.classList.remove('is-ready');
             }
         });
     });

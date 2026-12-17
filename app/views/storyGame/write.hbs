@@ -1,31 +1,42 @@
-<h1>Write Your Part</h1>
+<div class="story-game-shell story-writing-shell">
+    <header class="story-game-header story-writing-header">
+        
+    </header>
 
-<p class="story-meta"><strong>Turn {{add room.currentTurn 1}}</strong> of {{room.players.length}}</p>
-<p class="story-meta">Story #{{storyIndex}}</p>
-<p class="story-meta">Time Left: <span id="timer">{{timeLeft}}</span> seconds</p>
+    <div class="story-stat-row" aria-label="Round information">
+        <span class="story-stat"><small>Turn</small><strong>{{add room.currentTurn 1}} / {{room.players.length}}</strong></span>
+        <span class="story-stat"><small>Story</small><strong>#{{storyIndex}}</strong></span>
+    </div>
 
-{{#if showGeneratePromptButton}}
-<button type="button" id="generatePromptBtn">
-    Generate Story Prompt
-</button>
-{{/if}}
+    <div class="story-write-actions">
+        <button type="submit" class="submit-turn-button" form="writeForm">Submit</button>
+        {{#if showGeneratePromptButton}}
+        <button class="story-button story-button--secondary" type="button" id="generatePromptBtn">Generate Prompt</button>
+        {{/if}}
+    </div>
 
-<button type="submit" class="submit-turn-button" form="writeForm">Submit Early</button>
+    {{> submissionStatus players=turnStatus}}
 
-{{> submissionStatus players=turnStatus}}
+    <section class="story-panel story-editor-panel">
+        <div class="story-section-heading story-editor-heading">
+            <div class="story-timer" aria-label="Time remaining">
+                <span>Time left</span>
+                <strong><span id="timer">{{timeLeft}}</span><small>s</small></strong>
+            </div> 
+        </div>
+        <form id="writeForm" action="/games/story/{{code}}/write" method="POST">
+            <textarea class="story-textarea" name="content" rows="12" maxlength="20000">{{previousContent}}</textarea>
+            <input type="hidden" name="code" value="{{code}}">
+            <input type="hidden" name="turn" value="{{room.currentTurn}}">
+            <input type="hidden" name="username" value="{{username}}">
+            <div class="story-editor-footer">
+                <button type="submit" class="submit-turn-button">Submit</button>
+            </div>
+        </form>
+    </section>
 
-<form id="writeForm" action="/games/story/{{code}}/write"
-    method="POST">
-    <textarea class="story-textarea" name="content" rows="12" maxlength="20000">{{previousContent}}</textarea>
-    <input type="hidden" name="code" value="{{code}}">
-    <input type="hidden" name="turn" value="{{room.currentTurn}}">
-    <input type="hidden" name="username" value="{{username}}">
-    <br>
-    <button type="submit" class="submit-turn-button">Submit Early</button>
-    <p id="submit-error" class="story-form-error" role="alert" hidden>Please write something before submitting.</p>
-</form>
-
-<p class="story-meta">Time Left: <span id="timer2">{{timeLeft}}</span> seconds</p>
+    <p class="story-mobile-timer">Time remaining: <strong><span id="timer2">{{timeLeft}}</span> seconds</strong></p>
+</div>
 
 <audio id="bagpipe-audio" preload="auto">
     <source src="/audio/bagpipes.mp3" type="audio/mpeg">

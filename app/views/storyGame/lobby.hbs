@@ -1,74 +1,108 @@
-<h1>Story Game Lobby</h1>
+<div class="story-game-shell">
+    <header class="story-game-header">
+        <div>
+            <h1>Story Game Lobby</h1>
+        </div>
+        <div class="story-room-code"><span>Room code</span><strong>{{code}}</strong></div>
+    </header>
 
-<p class="story-meta">Room Code: <strong>{{code}}</strong></p>
-<h3>Invite Players</h3>
-<p class="story-meta">
-    Share this link to invite others:
-    <input id="lobby-link" type="text" value="{{joinUrl}}" readonly style="width: 100%; max-width: 500px;">
-</p>
+    <section class="story-panel story-invite-panel">
+        <div>
+            <h2>Invite Players</h2>
+        </div>
+        <div class="story-copy-row">
+            <input id="lobby-link" type="text" value="{{joinUrl}}" readonly aria-label="Lobby invitation link">
+            <button class="story-button story-button--secondary" type="button" id="copyLobbyLink">Copy Link</button>
+        </div>
+        <p class="story-copy-feedback" id="copyLobbyFeedback" role="status" aria-live="polite"></p>
+    </section>
 
-<h2>Players</h2>
-<ul id="player-list">
-    {{#each room.players}}
-    <li>{{this.name}}</li>
-    {{/each}}
-</ul>
+    <div class="story-lobby-grid">
+        <aside class="story-panel story-player-panel">
+            <div class="story-section-heading">
+                <div>
+                    <h2>Players</h2>
+                </div>
+                <span class="story-count-badge" id="player-count">{{room.players.length}} / 12</span>
+            </div>
+            <ul class="story-player-list" id="player-list">
+                {{#each room.players}}
+                <li><span class="story-player-avatar" aria-hidden="true"></span><span>{{this.name}}</span></li>
+                {{/each}}
+            </ul>
+        </aside>
 
-{{#if (eq room.host username)}}
-<h2>Game Settings</h2>
-<form id="start-form" action="/games/story/{{code}}/start" method="POST">
-    <label>Turn Time (seconds):
-        <input type="number" name="turnTime" value="{{room.settings.turnTime}}" min="10" />
-    </label>
+        <section class="story-panel story-settings-panel">
+            {{#if (eq room.host username)}}
+            <div class="story-section-heading">
+                <div>
+                    <h2>Game Settings</h2>
+                </div>
+            </div>
+            <form class="story-form" id="start-form" action="/games/story/{{code}}/start" method="POST">
+                <div class="story-settings-group">
+                    <h3>Timing</h3>
+                    <label class="story-field" for="turn-time">
+                        <span>Writing time per turn</span>
+                        <span class="story-input-suffix"><input id="turn-time" type="number" name="turnTime"
+                                value="{{room.settings.turnTime}}" min="10" max="600"><span>seconds</span></span>
+                    </label>
+                    <label class="story-toggle">
+                        <input type="checkbox" name="enableReadingPhase" {{#if room.settings.enableReadingPhase}}checked{{/if}}>
+                        <span><strong>Reading phase</strong></span>
+                    </label>
+                    <label class="story-field story-field--compact" for="reading-time">
+                        <span>Reading time</span>
+                        <span class="story-input-suffix"><input id="reading-time" type="number" name="readingPhaseTime"
+                                value="{{room.settings.readingPhaseTime}}" min="5" max="300"><span>seconds</span></span>
+                    </label>
+                </div>
 
-    <label style="display:block;margin-top:8px;">
-        <input type="checkbox" id="startingPromptEnabled" name="startingPromptEnabled" {{#if
-            room.settings.startingPromptEnabled}}checked{{/if}} />
-        Enable starting prompt
-    </label>
+                <div class="story-settings-group">
+                    <h3>Starting Point</h3>
+                    <label class="story-toggle">
+                        <input type="checkbox" id="startingPromptEnabled" name="startingPromptEnabled" {{#if room.settings.startingPromptEnabled}}checked{{/if}}>
+                        <span><strong>Use a starting prompt</strong></span>
+                    </label>
+                    <div class="story-prompt-box" id="startingPromptContainer" {{#unless room.settings.startingPromptEnabled}}hidden{{/unless}}>
+                        <label class="story-field" for="startingPrompt">
+                            <span>Starting prompt</span>
+                            <textarea id="startingPrompt" name="startingPrompt" rows="4" maxlength="2000">{{room.settings.startingPrompt}}</textarea>
+                        </label>
+                        <button class="story-button story-button--secondary" type="button" id="generatePromptBtn">Generate Prompt</button>
+                    </div>
+                </div>
 
-    <div id="startingPromptContainer" style="{{#unless room.settings.startingPromptEnabled}}display:none;{{/unless}}">
-
-        <label>Starting Prompt:</label>
-        <textarea id="startingPrompt" name="startingPrompt" rows="4">{{room.settings.startingPrompt}}</textarea>
-
-        <br>
-
-        <button type="button" id="generatePromptBtn">
-            Generate Prompt
-        </button>
+                <div class="story-settings-group">
+                    <h3>Story Options</h3>
+                    <label class="story-toggle">
+                        <input type="checkbox" name="keepHistory" {{#if room.settings.keepHistory}}checked{{/if}}>
+                        <span><strong>Show individual turns</strong></span>
+                    </label>
+                    <h3>Experimental Options</h3>
+                    <label class="story-toggle">
+                        <input type="checkbox" name="enableScotlandMode" {{#if room.settings.enableScotlandMode}}checked{{/if}}>
+                        <span><strong>Scotland mode</strong></span>
+                    </label>
+                    <label class="story-toggle">
+                        <input type="checkbox" name="enableMedievalMode" {{#if room.settings.enableMedievalMode}}checked{{/if}}>
+                        <span><strong>Medieval mode</strong></span>
+                    </label>
+                </div>
+                <button class="story-button story-button--primary story-button--wide" type="submit">Start Writing</button>
+            </form>
+            {{else}}
+            <div class="story-waiting-host">
+                <span class="story-waiting-icon" aria-hidden="true">✦</span>
+                <span class="story-section-kicker">Everything is ready</span>
+                <h2>Waiting for the host</h2>
+                <p><strong>{{room.host}}</strong> is choosing the game settings. This room will start automatically.</p>
+                <div class="story-loading-dots" aria-label="Waiting"><span></span><span></span><span></span></div>
+            </div>
+            {{/if}}
+        </section>
     </div>
-
-    <label style="display:block;margin-top:8px;">
-        <input type="checkbox" name="keepHistory" {{#if room.settings.keepHistory}}checked{{/if}} /> Enable view
-        individual submissions
-    </label>
-    <fieldset style="margin-top:8px;">
-        <legend>Reading Phase</legend>
-        <label>
-            <input type="checkbox" name="enableReadingPhase" {{#if room.settings.enableReadingPhase}}checked{{/if}} />
-            Enable reading phase
-        </label>
-        <label style="display:block;margin-top:4px;">Reading Time (seconds):
-            <input type="number" name="readingPhaseTime" value="{{room.settings.readingPhaseTime}}" min="5" />
-        </label>
-    </fieldset>
-    <h3>Fun Settings</h3>
-    <label>
-        <input type="checkbox" name="enableScotlandMode" {{#if room.settings.enableScotlandMode}}checked{{/if}} />
-        Enable Scotland mode - Experimental
-    </label>
-    <br>
-    <label>
-        <input type="checkbox" name="enableMedievalMode" {{#if room.settings.enableMedievalMode}}checked{{/if}} />
-        Enable Medieval mode - Experimental
-    </label>
-    <br><br>
-    <button type="submit">Start Game</button>
-</form>
-{{else}}
-<p class="story-meta">Waiting for <strong>{{room.host}}</strong> to start the game...</p>
-{{/if}}
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">
@@ -79,12 +113,20 @@
 
     socket.on('player-joined', (players) => {
         const list = document.getElementById('player-list');
+        const count = document.getElementById('player-count');
         list.innerHTML = '';
         players.forEach(p => {
             const li = document.createElement('li');
-            li.textContent = p.name;
+            const avatar = document.createElement('span');
+            const name = document.createElement('span');
+            avatar.className = 'story-player-avatar';
+            avatar.setAttribute('aria-hidden', 'true');
+            avatar.textContent = '✎';
+            name.textContent = p.name;
+            li.append(avatar, name);
             list.appendChild(li);
         });
+        count.textContent = `${players.length} / 12`;
     });
 
     socket.on('game-started', () => {
@@ -106,11 +148,15 @@
         const generateBtn = document.getElementById('generatePromptBtn');
         const promptTextarea = document.getElementById('startingPrompt');
 
-        checkbox.addEventListener('change', () => {
-            container.style.display = checkbox.checked ? 'block' : 'none';
+        const copyBtn = document.getElementById('copyLobbyLink');
+        const lobbyLink = document.getElementById('lobby-link');
+        const copyFeedback = document.getElementById('copyLobbyFeedback');
+
+        checkbox && checkbox.addEventListener('change', () => {
+            container.hidden = !checkbox.checked;
         });
 
-        generateBtn.addEventListener('click', async () => {
+        generateBtn && generateBtn.addEventListener('click', async () => {
             generateBtn.disabled = true;
             generateBtn.textContent = 'Generating...';
 
@@ -132,6 +178,21 @@
                 generateBtn.disabled = false;
                 generateBtn.textContent = 'Generate Prompt';
             }
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(lobbyLink.value);
+            } catch (error) {
+                lobbyLink.select();
+                document.execCommand('copy');
+            }
+            copyFeedback.textContent = 'Invite link copied.';
+            copyBtn.textContent = 'Copied!';
+            window.setTimeout(() => {
+                copyBtn.textContent = 'Copy Link';
+                copyFeedback.textContent = '';
+            }, 2000);
         });
     });
 </script>

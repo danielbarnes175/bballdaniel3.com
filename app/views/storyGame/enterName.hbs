@@ -1,18 +1,34 @@
-<h1>Join Game</h1>
+<div class="story-game-shell story-game-shell--narrow">
+    <header class="story-game-hero">
+        {{#if startGame}}
+        <h1>Create Game</h1>
+        {{else}}
+        <h1>Join Game</h1>
+        {{/if}}
+    </header>
 
-
-{{#if startGame}}
-<p class="story-meta">Please enter your name to start this game:</p>
-<form action="/games/story/create" method="GET">
-    <input type="hidden" name="code" value="{{code}}">
-    <input type="text" name="username" placeholder="Your name" maxlength="40" required>
-    <button type="submit">Start Game</button>
-</form>
-{{else}}
-<p class="story-meta">Please enter your name to join this game:</p>
-<form action="/games/story/{{code}}" method="GET">
-    <input type="hidden" name="code" value="{{code}}">
-    <input type="text" name="username" placeholder="Your name" maxlength="40" required>
-    <button type="submit">Join Game</button>
-</form>
-{{/if}}
+    <section class="story-panel story-entry-card">
+        {{#if startGame}}
+        <form class="story-form" action="/games/story/create" method="GET">
+            <input type="hidden" name="code" value="{{code}}">
+            <label class="story-field" for="story-username">
+                <span>Display name</span>
+                <input id="story-username" type="text" name="username" placeholder="Name"
+                    maxlength="40" autocomplete="nickname" autofocus required>
+            </label>
+            <button class="story-button story-button--primary story-button--wide" type="submit">Create Room</button>
+        </form>
+        {{else}}
+        <div class="story-room-chip">Room <strong>{{code}}</strong></div>
+        <form class="story-form" action="/games/story/{{code}}" method="GET">
+            <input type="hidden" name="code" value="{{code}}">
+            <label class="story-field" for="story-username">
+                <span>Display name</span>
+                <input id="story-username" type="text" name="username" placeholder="Name"
+                    maxlength="40" autocomplete="nickname" autofocus required>
+            </label>
+            <button class="story-button story-button--primary story-button--wide" type="submit">Join Room</button>
+        </form>
+        {{/if}}
+    </section>
+</div>

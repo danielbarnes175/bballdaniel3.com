@@ -1,18 +1,20 @@
-<h1>{{message}}</h1>
+<div class="story-game-shell story-game-shell--narrow story-wait-shell">
+    <section class="story-panel story-wait-card">
+        <div class="story-page-loader" aria-hidden="true"><span></span></div>
+        <h1>{{message}}</h1>
 
-<p class="story-meta">Loading...</p>
-<p class="story-meta">You will be redirected automatically. Please do not navigate away from this page.</p>
+        {{#if turnStatus}}
+        {{> submissionStatus players=turnStatus}}
+        {{/if}}
 
-{{#if turnStatus}}
-{{> submissionStatus players=turnStatus}}
-{{/if}}
-
-{{#if canUnsubmit}}
-<form action="/games/story/{{code}}/write/unsubmit" method="POST">
-    <input type="hidden" name="turn" value="{{turn}}">
-    <button type="submit" class="unsubmit-turn-button">Unsubmit and Continue Editing</button>
-</form>
-{{/if}}
+        {{#if canUnsubmit}}
+        <form action="/games/story/{{code}}/write/unsubmit" method="POST">
+            <input type="hidden" name="turn" value="{{turn}}">
+            <button type="submit" class="unsubmit-turn-button">Unsubmit and Continue Editing</button>
+        </form>
+        {{/if}}
+    </section>
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">

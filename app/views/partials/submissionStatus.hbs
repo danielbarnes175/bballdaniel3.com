@@ -1,9 +1,11 @@
 <section class="submission-status" aria-labelledby="submission-status-heading">
-    <h3 id="submission-status-heading">Lobby</h3>
+    <div class="submission-status-heading">
+        <div><h2 id="submission-status-heading">Writer Status</h2></div>
+    </div>
     <ul id="submission-status-list">
         {{#each players}}
         <li>
-            <span class="submission-player-name">{{name}}</span>
+            <span class="submission-player-name"><span class="submission-avatar" aria-hidden="true"></span>{{name}}</span>
             <span class="submission-state {{#if submitted}}is-submitted{{/if}}">
                 {{#if submitted}}Submitted{{else}}Writing{{/if}}
             </span>
@@ -20,10 +22,13 @@
         list.replaceChildren(...players.map(player => {
             const item = document.createElement('li');
             const name = document.createElement('span');
+            const avatar = document.createElement('span');
             const status = document.createElement('span');
 
             name.className = 'submission-player-name';
-            name.textContent = player.name;
+            avatar.className = 'submission-avatar';
+            avatar.setAttribute('aria-hidden', 'true');
+            name.append(avatar, document.createTextNode(player.name));
             status.className = `submission-state${player.submitted ? ' is-submitted' : ''}`;
             status.textContent = player.submitted ? 'Submitted' : 'Writing';
             item.append(name, status);
