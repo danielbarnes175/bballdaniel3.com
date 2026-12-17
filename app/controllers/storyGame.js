@@ -72,11 +72,19 @@ function publicRoom(room) {
     };
 }
 
+function turnSubmissionStatus(room) {
+    return room.players.map(player => ({
+        name: player.name,
+        submitted: Boolean(room.progress && room.progress[player.id] === room.currentTurn)
+    }));
+}
+
 function startTurn(room, code, io) {
     if (room.state !== 'active' || room.currentTurn >= room.players.length) return;
     room.turnStartTime = Date.now();
     room.lastActivity = Date.now();
     room.submissions = Object.create(null);
+    room.drafts = Object.create(null);
 
     io.to(code).emit('start-turn', {
         turn: room.currentTurn,
@@ -354,6 +362,7 @@ module.exports = {
         room.currentTurn = 0;
         room.bufferTime = 5000;
         room.submissions = Object.create(null);
+        room.drafts = Object.create(null);
         room.stories = room.players.map(p => ({ authors: [], content: startingPrompt, history: room.settings.keepHistory ? [] : undefined }));
         room.state = "active";
         room.progress = Object.create(null);
@@ -423,10 +432,11 @@ module.exports = {
             storyIndex: storyIndex + 1,
             username,
             showGeneratePromptButton,
-            previousContent: story.content,
+            previousContent: room.drafts[player.id] || story.content,
             timeLeft,
             layout: "storyGame",
-            room: publicRoom(room)
+            room: publicRoom(room),
+            turnStatus: turnSubmissionStatus(room)
         });
     },
 
@@ -448,11 +458,60 @@ module.exports = {
         }
 
         room.submissions[player.id] = content;
+        delete room.drafts[player.id];
         room.progress[player.id] = currentTurn; // mark this turn as completed
         room.lastActivity = Date.now();
 
+        const turnStatus = turnSubmissionStatus(room);
+        req.app.get('io').to(code).emit('turn-submission-update', turnStatus);
+
+        const allSubmitted = room.players.every(candidate => room.progress[candidate.id] === currentTurn);
+        if (allSubmitted) {
+            if (room.turnTimer) clearTimeout(room.turnTimer);
+            finishTurn(room, code, req.app.get('io'));
+
+            if (room.state === 'reading') {
+                return res.redirect(303, `/games/story/${code}/reading?username=${encodeURIComponent(player.name)}`);
+            }
+            if (room.state === 'finished') {
+                return res.redirect(303, `/games/story/${code}/results?username=${encodeURIComponent(player.name)}`);
+            }
+            return res.redirect(303, `/games/story/${code}/write?turn=${room.currentTurn}&username=${encodeURIComponent(player.name)}`);
+        }
+
         // Player gets a waiting screen
-        res.render("storyGame/wait", { code, turn: currentTurn, username: player.name, message: "Waiting for other players...", layout: "storyGame" });
+        res.render("storyGame/wait", {
+            code,
+            turn: currentTurn,
+            username: player.name,
+            message: "Waiting for other players...",
+            turnStatus,
+            canUnsubmit: true,
+            layout: "storyGame"
+        });
+    },
+
+    unsubmitTurn: (req, res) => {
+        const code = req.params.code.toUpperCase();
+        const room = rooms[code];
+        if (!room || room.state !== 'active') return res.status(409).send('This turn has already ended');
+
+        const player = getAuthenticatedPlayer(req, room, code);
+        if (!player) return res.status(403).send('Not a player');
+
+        const currentTurn = room.currentTurn;
+        if (parseInt(req.body.turn) !== currentTurn || room.progress[player.id] !== currentTurn) {
+            return res.status(409).send('This submission can no longer be changed');
+        }
+
+        // Move the submission back to a draft so it no longer counts at turn end.
+        room.drafts[player.id] = room.submissions[player.id];
+        delete room.submissions[player.id];
+        room.progress[player.id] = currentTurn - 1;
+        room.lastActivity = Date.now();
+        req.app.get('io').to(code).emit('turn-submission-update', turnSubmissionStatus(room));
+
+        res.redirect(303, `/games/story/${code}/write?turn=${currentTurn}&username=${encodeURIComponent(player.name)}`);
     },
 
     results: (req, res) => {
@@ -533,5 +592,11 @@ module.exports = {
     canJoinSocketRoom: (code, token) => {
         const room = rooms[String(code || '').toUpperCase()];
         return Boolean(room && findPlayerByToken(room, token));
+    },
+
+    getTurnSubmissionStatus: (code, token) => {
+        const room = rooms[String(code || '').toUpperCase()];
+        if (!room || room.state !== 'active' || !findPlayerByToken(room, token)) return null;
+        return turnSubmissionStatus(room);
     }
 };

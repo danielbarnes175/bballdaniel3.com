@@ -1,0 +1,33 @@
+<section class="submission-status" aria-labelledby="submission-status-heading">
+    <h3 id="submission-status-heading">Lobby</h3>
+    <ul id="submission-status-list">
+        {{#each players}}
+        <li>
+            <span class="submission-player-name">{{name}}</span>
+            <span class="submission-state {{#if submitted}}is-submitted{{/if}}">
+                {{#if submitted}}Submitted{{else}}Writing{{/if}}
+            </span>
+        </li>
+        {{/each}}
+    </ul>
+</section>
+
+<script nonce="{{@root.cspNonce}}">
+    function updateSubmissionStatus(players) {
+        const list = document.getElementById('submission-status-list');
+        if (!list || !Array.isArray(players)) return;
+
+        list.replaceChildren(...players.map(player => {
+            const item = document.createElement('li');
+            const name = document.createElement('span');
+            const status = document.createElement('span');
+
+            name.className = 'submission-player-name';
+            name.textContent = player.name;
+            status.className = `submission-state${player.submitted ? ' is-submitted' : ''}`;
+            status.textContent = player.submitted ? 'Submitted' : 'Writing';
+            item.append(name, status);
+            return item;
+        }));
+    }
+</script>

@@ -47,6 +47,8 @@ module.exports = function (app) {
     app.route('/games/story/:code/write')
         .get(gameController.writeTurn)
         .post(sameOriginOnly, gameMutationLimiter, gameController.submitTurn);
+    app.route('/games/story/:code/write/unsubmit')
+        .post(sameOriginOnly, gameMutationLimiter, gameController.unsubmitTurn);
     app.route('/games/story/:code/reading')
         .get(gameController.reading);
     app.route('/games/story/:code/reading/vote')

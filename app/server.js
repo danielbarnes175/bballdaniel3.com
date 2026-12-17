@@ -12,7 +12,7 @@ const helpers = require('./helpers/handlebars.js');
 const { logRequest } = require('./services/loggingService.js');
 const routes = require("./routes/index");
 const { getStoryToken } = require('./helpers/security');
-const { canJoinSocketRoom } = require('./controllers/storyGame');
+const { canJoinSocketRoom, getTurnSubmissionStatus } = require('./controllers/storyGame');
 
 const app = express();
 const server = http.createServer(app);
@@ -102,7 +102,12 @@ app.get('/.well-known/nodeinfo', (req, res) => {
 io.on('connection', (socket) => {
     socket.on('join-room', (roomCode) => {
         const code = String(roomCode || '').toUpperCase();
-        if (canJoinSocketRoom(code, getStoryToken(socket.request, code))) socket.join(code);
+        const token = getStoryToken(socket.request, code);
+        if (canJoinSocketRoom(code, token)) {
+            socket.join(code);
+            const turnStatus = getTurnSubmissionStatus(code, token);
+            if (turnStatus) socket.emit('turn-submission-update', turnStatus);
+        }
     });
 
     socket.on('disconnect', () => {

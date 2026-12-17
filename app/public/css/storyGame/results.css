@@ -574,6 +574,58 @@ body.dark-theme .story-textarea:focus {
     margin: 0.25em 0 0.75em;
 }
 
+.submission-status {
+    max-width: 34rem;
+    margin: 1.5rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-surface);
+}
+
+.submission-status h3 {
+    margin: 0 0 0.75rem;
+}
+
+.submission-status ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.submission-status li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.submission-state {
+    color: var(--text-dim);
+    font-size: 0.9em;
+}
+
+.submission-state.is-submitted {
+    color: #218739;
+    font-weight: 600;
+}
+
+body.dark-theme .submission-state.is-submitted {
+    color: #72d68a;
+}
+
+.story-form-error {
+    margin: 0.75rem 0 0;
+    color: #b42318;
+    font-weight: 600;
+}
+
+body.dark-theme .story-form-error {
+    color: #ff8a80;
+}
+
 /* Dark theme adjustments */
 body.dark-theme .results-header {
     background: linear-gradient(135deg, #4c63d2 0%, #5a4a78 100%);

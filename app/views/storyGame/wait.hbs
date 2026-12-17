@@ -3,6 +3,17 @@
 <p class="story-meta">Loading...</p>
 <p class="story-meta">You will be redirected automatically. Please do not navigate away from this page.</p>
 
+{{#if turnStatus}}
+{{> submissionStatus players=turnStatus}}
+{{/if}}
+
+{{#if canUnsubmit}}
+<form action="/games/story/{{code}}/write/unsubmit" method="POST">
+    <input type="hidden" name="turn" value="{{turn}}">
+    <button type="submit">Unsubmit and Continue Editing</button>
+</form>
+{{/if}}
+
 <script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">
     const socket = io();
@@ -23,4 +34,6 @@
         const username = "{{username}}";
         window.location.href = `/games/story/${code}/results?username=${encodeURIComponent(username)}`;
     });
+
+    socket.on('turn-submission-update', updateSubmissionStatus);
 </script>

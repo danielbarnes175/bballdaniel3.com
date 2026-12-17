@@ -10,13 +10,19 @@
 </button>
 {{/if}}
 
+<button type="submit" class="submit-turn-button" form="writeForm">Submit Early</button>
+
+{{> submissionStatus players=turnStatus}}
+
 <form id="writeForm" action="/games/story/{{code}}/write"
     method="POST">
-    <textarea class="story-textarea" name="content" rows="12" maxlength="20000" required>{{previousContent}}</textarea>
+    <textarea class="story-textarea" name="content" rows="12" maxlength="20000">{{previousContent}}</textarea>
     <input type="hidden" name="code" value="{{code}}">
     <input type="hidden" name="turn" value="{{room.currentTurn}}">
     <input type="hidden" name="username" value="{{username}}">
     <br>
+    <button type="submit" class="submit-turn-button">Submit Early</button>
+    <p id="submit-error" class="story-form-error" role="alert" hidden>Please write something before submitting.</p>
 </form>
 
 <p class="story-meta">Time Left: <span id="timer2">{{timeLeft}}</span> seconds</p>
@@ -76,6 +82,27 @@
     const timerEl = document.getElementById('timer');
     const timerEl2 = document.getElementById('timer2');
     const form = document.getElementById('writeForm');
+    const submitButtons = document.querySelectorAll('.submit-turn-button');
+    const submitError = document.getElementById('submit-error');
+    const contentField = form.elements.content;
+
+    form.addEventListener('submit', (event) => {
+        const content = easyMDE.value();
+        contentField.value = content;
+
+        if (!content.trim()) {
+            event.preventDefault();
+            submitError.hidden = false;
+            easyMDE.codemirror.focus();
+            return;
+        }
+
+        submitError.hidden = true;
+        submitButtons.forEach(button => {
+            button.disabled = true;
+            button.textContent = 'Submitting...';
+        });
+    });
 
     const countdown = setInterval(() => {
         time--;
@@ -83,7 +110,7 @@
         timerEl2.textContent = time;
         if (time <= 0) {
             clearInterval(countdown);
-            form.submit(); // or lock input and wait for server redirect
+            form.requestSubmit();
         }
     }, 1000);
 
@@ -98,6 +125,8 @@
     socket.on("game-finished", () => {
         window.location.href = `/games/story/${code}/results`;
     });
+
+    socket.on('turn-submission-update', updateSubmissionStatus);
 </script>
 <script nonce="{{cspNonce}}">
     const generatePromptBtn = document.getElementById('generatePromptBtn');
