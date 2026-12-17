@@ -10,7 +10,7 @@
 {{#if canUnsubmit}}
 <form action="/games/story/{{code}}/write/unsubmit" method="POST">
     <input type="hidden" name="turn" value="{{turn}}">
-    <button type="submit">Unsubmit and Continue Editing</button>
+    <button type="submit" class="unsubmit-turn-button">Unsubmit and Continue Editing</button>
 </form>
 {{/if}}
 
@@ -18,22 +18,48 @@
 <script nonce="{{cspNonce}}">
     const socket = io();
     const code = "{{code}}";
+    const username = "{{username}}";
+    const submittedTurn = Number("{{turn}}");
+    const nextUrl = {{{JSONstringify nextUrl}}};
+    const loadingStartedAt = Date.now();
+    const minimumLoadingTime = 700;
+
+    function continueAfterLoading(url) {
+        const elapsed = Date.now() - loadingStartedAt;
+        window.setTimeout(() => {
+            window.location.href = url;
+        }, Math.max(0, minimumLoadingTime - elapsed));
+    }
+
     socket.emit('join-room', code);
 
     socket.on("start-turn", ({ turn, endsIn }) => {
-        const username = "{{username}}";
-        window.location.href = `/games/story/${code}/write?turn=${turn}&username=${encodeURIComponent(username)}`;
+        continueAfterLoading(`/games/story/${code}/write?turn=${turn}&username=${encodeURIComponent(username)}`);
     });
 
     socket.on("start-reading-phase", ({ turn, endsIn }) => {
-        const username = "{{username}}";
-        window.location.href = `/games/story/${code}/reading?username=${encodeURIComponent(username)}`;
+        continueAfterLoading(`/games/story/${code}/reading?username=${encodeURIComponent(username)}`);
     });
 
     socket.on("game-finished", () => {
-        const username = "{{username}}";
-        window.location.href = `/games/story/${code}/results?username=${encodeURIComponent(username)}`;
+        continueAfterLoading(`/games/story/${code}/results?username=${encodeURIComponent(username)}`);
     });
 
+    socket.on('room-state', ({ state, turn }) => {
+        if (state === 'reading') {
+            continueAfterLoading(`/games/story/${code}/reading?username=${encodeURIComponent(username)}`);
+        } else if (state === 'finished') {
+            continueAfterLoading(`/games/story/${code}/results?username=${encodeURIComponent(username)}`);
+        } else if (state === 'active' && Number.isFinite(submittedTurn) && turn > submittedTurn) {
+            continueAfterLoading(`/games/story/${code}/write?turn=${turn}&username=${encodeURIComponent(username)}`);
+        }
+    });
+
+    if (typeof nextUrl === 'string' && nextUrl) {
+        window.setTimeout(() => continueAfterLoading(nextUrl), minimumLoadingTime);
+    }
+
+    {{#if turnStatus}}
     socket.on('turn-submission-update', updateSubmissionStatus);
+    {{/if}}
 </script>

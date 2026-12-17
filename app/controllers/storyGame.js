@@ -470,13 +470,23 @@ module.exports = {
             if (room.turnTimer) clearTimeout(room.turnTimer);
             finishTurn(room, code, req.app.get('io'));
 
+            let nextUrl;
             if (room.state === 'reading') {
-                return res.redirect(303, `/games/story/${code}/reading?username=${encodeURIComponent(player.name)}`);
+                nextUrl = `/games/story/${code}/reading?username=${encodeURIComponent(player.name)}`;
+            } else if (room.state === 'finished') {
+                nextUrl = `/games/story/${code}/results?username=${encodeURIComponent(player.name)}`;
+            } else {
+                nextUrl = `/games/story/${code}/write?turn=${room.currentTurn}&username=${encodeURIComponent(player.name)}`;
             }
-            if (room.state === 'finished') {
-                return res.redirect(303, `/games/story/${code}/results?username=${encodeURIComponent(player.name)}`);
-            }
-            return res.redirect(303, `/games/story/${code}/write?turn=${room.currentTurn}&username=${encodeURIComponent(player.name)}`);
+
+            return res.render('storyGame/wait', {
+                code,
+                turn: currentTurn,
+                username: player.name,
+                message: 'Loading next section...',
+                nextUrl,
+                layout: 'storyGame'
+            });
         }
 
         // Player gets a waiting screen
@@ -598,5 +608,11 @@ module.exports = {
         const room = rooms[String(code || '').toUpperCase()];
         if (!room || room.state !== 'active' || !findPlayerByToken(room, token)) return null;
         return turnSubmissionStatus(room);
+    },
+
+    getRoomState: (code, token) => {
+        const room = rooms[String(code || '').toUpperCase()];
+        if (!room || !findPlayerByToken(room, token)) return null;
+        return { state: room.state, turn: room.currentTurn };
     }
 };

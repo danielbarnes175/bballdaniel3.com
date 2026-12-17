@@ -626,6 +626,106 @@ body.dark-theme .story-form-error {
     color: #ff8a80;
 }
 
+.submit-turn-button,
+.unsubmit-turn-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    margin: 0.5rem 0;
+    padding: 0.65rem 1.1rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+        color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.submit-turn-button {
+    border-color: #3157b7;
+    background: #3157b7;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(25, 54, 125, 0.25);
+}
+
+.submit-turn-button:hover:not(:disabled) {
+    border-color: #24428f;
+    background: #24428f;
+    box-shadow: 0 4px 10px rgba(25, 54, 125, 0.3);
+    transform: translateY(-1px);
+}
+
+.unsubmit-turn-button {
+    border-color: #825f16;
+    background: #fff8e6;
+    color: #684b0d;
+    box-shadow: 0 2px 6px rgba(104, 75, 13, 0.15);
+}
+
+.unsubmit-turn-button:hover:not(:disabled) {
+    border-color: #684b0d;
+    background: #f9e7b5;
+    box-shadow: 0 4px 10px rgba(104, 75, 13, 0.2);
+    transform: translateY(-1px);
+}
+
+.submit-turn-button:focus-visible,
+.unsubmit-turn-button:focus-visible {
+    outline: 3px solid rgba(0, 54, 204, 0.35);
+    outline-offset: 2px;
+}
+
+.submit-turn-button:disabled,
+.unsubmit-turn-button:disabled {
+    border-color: #9a9a9a;
+    background: #d6d6d6;
+    color: #5f5f5f;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.75;
+    transform: none;
+}
+
+body.dark-theme .submit-turn-button {
+    border-color: #7ba7ff;
+    background: #507ccf;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+body.dark-theme .submit-turn-button:hover:not(:disabled) {
+    border-color: #a9c8ff;
+    background: #6590df;
+}
+
+body.dark-theme .unsubmit-turn-button {
+    border-color: #d6ad55;
+    background: #493b1e;
+    color: #ffe3a3;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+body.dark-theme .unsubmit-turn-button:hover:not(:disabled) {
+    border-color: #f2ca72;
+    background: #5c4a25;
+    color: #fff0c9;
+}
+
+body.dark-theme .submit-turn-button:focus-visible,
+body.dark-theme .unsubmit-turn-button:focus-visible {
+    outline-color: rgba(107, 168, 255, 0.65);
+}
+
+body.dark-theme .submit-turn-button:disabled,
+body.dark-theme .unsubmit-turn-button:disabled {
+    border-color: #666b73;
+    background: #41444a;
+    color: #aeb2b8;
+}
+
 /* Dark theme adjustments */
 body.dark-theme .results-header {
     background: linear-gradient(135deg, #4c63d2 0%, #5a4a78 100%);
