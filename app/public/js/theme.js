@@ -1,7 +1,6 @@
 // Handles light/dark theme toggle & persistence
 (function () {
     const STORAGE_KEY = 'site-theme';
-    const body = document.body;
     const root = document.documentElement;
 
     function systemPrefersDark() {
@@ -9,6 +8,7 @@
     }
 
     function applyTheme(theme) {
+        const body = document.body;
         if (theme === 'dark') {
             body.classList.add('dark-theme');
             root.classList.add('dark-theme');
@@ -29,12 +29,15 @@
     }
 
     function init() {
-        // Ensure button exists (may be reloaded by Swup) each time
         const btn = document.getElementById('theme-toggle');
-        if (!btn) return; // not present on page (unlikely)
         toggleBtn = btn;
+        const theme = getStoredTheme() || (root.classList.contains('dark-theme') ? 'dark' : 'light');
+        applyTheme(theme);
+
+        // Ensure button exists (may be reloaded by Swup) each time
+        if (!btn) return; // not present on page (unlikely)
         btn.addEventListener('click', () => {
-            const newTheme = body.classList.contains('dark-theme') ? 'light' : 'dark';
+            const newTheme = root.classList.contains('dark-theme') ? 'light' : 'dark';
             applyTheme(newTheme);
             storeTheme(newTheme);
         });

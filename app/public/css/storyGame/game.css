@@ -10,6 +10,7 @@
     --story-radius: 16px;
 }
 
+:root.dark-theme,
 body.dark-theme {
     --story-accent: #72c8bc;
     --story-accent-strong: #a4e1d8;

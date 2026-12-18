@@ -36,13 +36,16 @@
     <link rel="stylesheet" href="/css/header.css">
     <link rel="stylesheet" href="/css/main.css">
     <link rel="stylesheet" href="/css/blog.css">
-    <script defer src="/vendor/swup/swup.umd.js"></script>
-    <script defer src="/vendor/swup/forms-plugin.umd.js"></script>
-    <script defer src="/vendor/swup/head-plugin.umd.js"></script>
-    <script defer src="/vendor/swup/scroll-plugin.umd.js"></script>
-    <script defer src="/vendor/swup/scripts-plugin.umd.js"></script>
-    <script defer type="module" src="/js/swup.js"></script>
-    <script defer src="/js/theme.js"></script>
+    <script defer src="/vendor/swup/swup.umd.js" data-swup-ignore-script></script>
+    <script defer src="/vendor/swup/forms-plugin.umd.js" data-swup-ignore-script></script>
+    <script defer src="/vendor/swup/head-plugin.umd.js" data-swup-ignore-script></script>
+    <script defer src="/vendor/swup/scroll-plugin.umd.js" data-swup-ignore-script></script>
+    <script defer src="/vendor/swup/scripts-plugin.umd.js" data-swup-ignore-script></script>
+    <script defer type="module" src="/js/swup.js" data-swup-ignore-script></script>
+    <script defer src="/js/theme.js" data-swup-ignore-script></script>
+    <script src="/socket.io/socket.io.js" data-swup-ignore-script></script>
+    <script src="/js/storyGame/socket.js" data-swup-ignore-script></script>
+    <script src="/js/storyGame/status.js" data-swup-ignore-script></script>
     {{#each scripts}}
     <script type="text/javascript" src="{{script}}"></script>
     {{/each}}

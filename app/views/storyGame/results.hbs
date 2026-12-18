@@ -1,4 +1,4 @@
-<div class="carousel-container">
+<div class="carousel-container" data-story-page="results" data-story-code="{{code}}">
     <div class="carousel-header">
         <div class="story-counter">
             <span class="current-story">1</span> of <span class="total-stories">{{stories.length}}</span>
@@ -36,8 +36,7 @@
                         <span class="hist-icon">⬅️</span>
                     </button>
                     <span class="hist-status">Final ({{this.authors.length}} / {{this.authors.length}} turns)</span>
-                    <button class="hist-btn hist-next" title="View later turn" {{#unless
-                        this.history.length}}disabled{{/unless}}>
+                    <button class="hist-btn hist-next" title="View later turn" {{#unless this.history.length}}disabled{{/unless}}>
                         <span class="hist-icon">➡️</span>
                     </button>
                 </div>
@@ -67,19 +66,16 @@
                             </div>
                             <div class="vote-list likes-list"></div>
                         </div>
-
                         <div class="vote-group dislikes-group">
                             <div class="vote-header">
                                 <span class="vote-icon">💔</span>
-                                <span class="vote-label">Not their cup of tea (<span
-                                        class="dislikes-count">0</span>)</span>
+                                <span class="vote-label">Not their cup of tea (<span class="dislikes-count">0</span>)</span>
                             </div>
                             <div class="vote-list dislikes-list"></div>
                         </div>
                     </div>
 
-                    <script type="application/json"
-                        class="story-votes">{{{JSONstringify (lookup ../votes @index)}}}</script>
+                    <script type="application/json" class="story-votes">{{{JSONstringify (lookup ../votes @index)}}}</script>
                 </div>
 
                 {{#if ../keepHistory}}
@@ -112,270 +108,4 @@
     </a>
 </div>
 
-{{#if keepHistory}}
-<script nonce="{{cspNonce}}">
-    document.querySelectorAll('.story-card').forEach(storyEl => {
-        const historyScript = storyEl.querySelector('.story-history');
-        if (!historyScript) return;
-        let history; try { history = JSON.parse(historyScript.textContent || '[]'); } catch (e) { history = []; }
-
-        history.sort((a, b) => a.turn - b.turn);
-        const contentEl = storyEl.querySelector('.story-content');
-
-        if (!contentEl.dataset.finalHtml) {
-            contentEl.dataset.finalHtml = contentEl.innerHTML;
-        }
-
-        const statusEl = storyEl.querySelector('.hist-status');
-        const prevBtn = storyEl.querySelector('.hist-prev');
-        const nextBtn = storyEl.querySelector('.hist-next');
-        const total = history.length;
-        let idx = total; // start at final
-
-        function render() {
-            if (idx === total) {
-                statusEl.textContent = 'Final (' + total + ' / ' + total + ' turns)';
-            } else {
-                const h = history[idx];
-                statusEl.textContent = 'After Turn ' + (h.turn + 1) + ' by ' + h.author + ' (' + (idx + 1) + ' / ' + total + ')';
-            }
-            prevBtn.disabled = (idx === 0);
-            nextBtn.disabled = (idx === total);
-            if (idx === total) {
-                contentEl.innerHTML = contentEl.dataset.finalHtml;
-            } else {
-                contentEl.innerHTML = history[idx].html;
-            }
-        }
-        if (total === 0) {
-            // No intermediate history; disable both
-            if (prevBtn) prevBtn.disabled = true;
-            if (nextBtn) nextBtn.disabled = true;
-        } else {
-            prevBtn && prevBtn.addEventListener('click', () => { if (idx > 0) { idx--; render(); } });
-            nextBtn && nextBtn.addEventListener('click', () => { if (idx < total) { idx++; render(); } });
-
-            // Initialize button states
-            render();
-        }
-    });
-</script>
-{{/if}}
-
-<script nonce="{{cspNonce}}">
-    // Carousel functionality
-    (function () {
-        const carouselWrapper = document.querySelector('.carousel-wrapper');
-        const carouselTrack = document.querySelector('.carousel-track');
-
-        // Top navigation buttons
-        const prevBtn = document.querySelector('.prev-btn');
-        const nextBtn = document.querySelector('.next-btn');
-        const currentStorySpan = document.querySelector('.current-story');
-
-        // Bottom navigation buttons
-        const prevBtnBottom = document.querySelector('.prev-btn-bottom');
-        const nextBtnBottom = document.querySelector('.next-btn-bottom');
-        const currentStorySpanBottom = document.querySelector('.current-story-bottom');
-
-        const storyCards = document.querySelectorAll('.story-card');
-        const totalStories = storyCards.length;
-
-        let currentSlide = 0;
-
-        function scrollToTop() {
-            setTimeout(() => {
-                const carousel = document.querySelector('.carousel-container');
-                if (carousel) {
-                    carousel.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            }, 100);
-        }
-
-        function updateCarouselHeight() {
-            if (storyCards[currentSlide]) {
-                const currentCard = storyCards[currentSlide];
-
-                // Force the card to have auto height temporarily to get true content height
-                carouselWrapper.style.height = 'auto';
-
-                // Wait a frame for the layout to settle
-                requestAnimationFrame(() => {
-                    // Get the natural height of the current card's content
-                    const cardHeight = currentCard.offsetHeight;
-
-                    // Set the wrapper height to exactly match the current card
-                    carouselWrapper.style.height = `${cardHeight}px`;
-                });
-            }
-        }
-
-        function updateCarousel() {
-            // Move the track
-            carouselTrack.style.transform = `translateX(-${currentSlide * 100}%)`;
-
-            // Update counters (both top and bottom)
-            currentStorySpan.textContent = currentSlide + 1;
-            if (currentStorySpanBottom) currentStorySpanBottom.textContent = currentSlide + 1;
-
-            // Update button states (both top and bottom)
-            const isPrevDisabled = currentSlide === 0;
-            const isNextDisabled = currentSlide === totalStories - 1;
-
-            prevBtn.disabled = isPrevDisabled;
-            nextBtn.disabled = isNextDisabled;
-            if (prevBtnBottom) prevBtnBottom.disabled = isPrevDisabled;
-            if (nextBtnBottom) nextBtnBottom.disabled = isNextDisabled;
-
-            // Add visual feedback (both top and bottom)
-            prevBtn.style.opacity = isPrevDisabled ? '0.5' : '1';
-            nextBtn.style.opacity = isNextDisabled ? '0.5' : '1';
-            if (prevBtnBottom) prevBtnBottom.style.opacity = isPrevDisabled ? '0.5' : '1';
-            if (nextBtnBottom) nextBtnBottom.style.opacity = isNextDisabled ? '0.5' : '1';
-
-            // Update height dynamically with proper timing
-            requestAnimationFrame(() => {
-                updateCarouselHeight();
-            });
-        }
-
-        function nextSlide() {
-            if (currentSlide < totalStories - 1) {
-                currentSlide++;
-                updateCarousel();
-                scrollToTop();
-            }
-        }
-
-        function prevSlide() {
-            if (currentSlide > 0) {
-                currentSlide--;
-                updateCarousel();
-                scrollToTop();
-            }
-        }
-
-        // Event listeners for top navigation
-        if (nextBtn) nextBtn.addEventListener('click', nextSlide);
-        if (prevBtn) prevBtn.addEventListener('click', prevSlide);
-
-        // Event listeners for bottom navigation
-        if (nextBtnBottom) nextBtnBottom.addEventListener('click', nextSlide);
-        if (prevBtnBottom) prevBtnBottom.addEventListener('click', prevSlide);
-
-        // Keyboard navigation
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                prevSlide();
-            } else if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                nextSlide();
-            }
-        });
-
-        // Touch/swipe support for mobile
-        let startX = null;
-        let currentX = null;
-
-        carouselTrack.addEventListener('touchstart', (e) => {
-            startX = e.touches[0].clientX;
-        });
-
-        carouselTrack.addEventListener('touchmove', (e) => {
-            if (!startX) return;
-            currentX = e.touches[0].clientX;
-        });
-
-        carouselTrack.addEventListener('touchend', (e) => {
-            if (!startX || !currentX) return;
-
-            const diffX = startX - currentX;
-            const threshold = 50; // minimum swipe distance
-
-            if (Math.abs(diffX) > threshold) {
-                if (diffX > 0) {
-                    nextSlide(); // swipe left = next
-                } else {
-                    prevSlide(); // swipe right = previous
-                }
-            }
-
-            startX = null;
-            currentX = null;
-        });
-
-        // Initialize
-        updateCarousel();
-
-        // Ensure initial height is set correctly after page load
-        window.addEventListener('load', () => {
-            setTimeout(updateCarouselHeight, 50);
-        });
-
-        // Handle window resize to recalculate heights
-        window.addEventListener('resize', () => {
-            setTimeout(updateCarouselHeight, 100);
-        });
-    })();
-</script>
-
-<script nonce="{{cspNonce}}">
-    (function () {
-        const code = "{{code}}";
-        const socket = StoryGameSocket.connect({ code, page: 'results' });
-
-        // Wire buttons
-        document.querySelectorAll('.vote-section').forEach(panel => {
-            const storyIndex = parseInt(panel.getAttribute('data-story'), 10);
-            const likeBtn = panel.querySelector('.btn-like');
-            const dislikeBtn = panel.querySelector('.btn-dislike');
-            const likesList = panel.querySelector('.likes-list');
-            const dislikesList = panel.querySelector('.dislikes-list');
-            const likesCount = panel.querySelector('.likes-count');
-            const dislikesCount = panel.querySelector('.dislikes-count');
-            // Load initial from embedded JSON
-            const votesScript = panel.querySelector('.story-votes');
-            let initial = { likes: [], dislikes: [] };
-            if (votesScript) {
-                try { initial = JSON.parse(votesScript.textContent || '{}'); } catch (e) { initial = { likes: [], dislikes: [] }; }
-            }
-
-            function updateLocal({ likes, dislikes }) {
-                const L = likes || [];
-                const D = dislikes || [];
-                likesList.textContent = L.join(', ');
-                dislikesList.textContent = D.join(', ');
-                if (likesCount) likesCount.textContent = L.length;
-                if (dislikesCount) dislikesCount.textContent = D.length;
-            }
-
-            // Initialize with server state
-            updateLocal(initial);
-
-            async function sendVote(voteType) {
-                try {
-                    const res = await fetch(`/games/story/${code}/results/vote`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ storyIndex, voteType })
-                    });
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    if (data.storyIndex === storyIndex) updateLocal(data);
-                } catch (e) { /* ignore */ }
-            }
-
-            likeBtn && likeBtn.addEventListener('click', () => sendVote('like'));
-            dislikeBtn && dislikeBtn.addEventListener('click', () => sendVote('dislike'));
-
-            socket.on('results-vote-update', (payload) => {
-                if (!payload || payload.storyIndex !== storyIndex) return;
-                updateLocal(payload);
-            });
-        });
-    })();
-</script>
+<script src="/js/storyGame/results.js"></script>

@@ -15,6 +15,7 @@ const options = {
 };
 
 const swup = new Swup(options);
+window.swup = swup;
 
 // Bridge Swup v4 hooks to legacy DOM events
 const dispatch = (name, detail) => {
@@ -32,4 +33,9 @@ const dispatch = (name, detail) => {
 swup.hooks.on('page:view', (ctx) => {
     dispatch('swup:contentReplaced', ctx);
     dispatch('swup:pageView', ctx);
+});
+
+swup.hooks.on('visit:start', () => {
+    window.StoryGameSocket?.disconnect();
+    document.body.classList.remove('scotland-mode');
 });

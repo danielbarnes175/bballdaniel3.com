@@ -1,4 +1,4 @@
-<div class="story-game-shell">
+<div class="story-game-shell" data-story-page="read" data-story-code="{{code}}">
     <header class="story-game-header story-reading-header">
         <div>
             <h1>Reading Phase</h1>
@@ -26,48 +26,4 @@
     </div>
 </div>
 
-<script nonce="{{cspNonce}}">
-    const code = "{{code}}";
-    const socket = StoryGameSocket.connect({ code, page: 'read' });
-
-    let time = {{ timeLeft }};
-    const timerEl = document.getElementById('timer');
-    const voteBtn = document.getElementById('vote-btn');
-
-    const countdown = setInterval(() => {
-        time--;
-        timerEl.textContent = time;
-        if (time <= 0) {
-            clearInterval(countdown);
-        }
-    }, 1000);
-
-    voteBtn.addEventListener('click', async () => {
-        try {
-            const response = await fetch(`/games/story/${code}/reading/vote`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
-            });
-            if (!response.ok) throw new Error('Unable to record ready vote');
-            voteBtn.disabled = true;
-        } catch (error) {
-            console.error(error);
-        }
-    });
-
-    socket.on('reading-phase-vote-update', ({ voters, votes }) => {
-        const list = document.getElementById('vote-list');
-        list.querySelectorAll('li').forEach(li => {
-            const name = li.getAttribute('data-name');
-            const status = li.querySelector('.status');
-            if (votes.includes(name)) {
-                status.textContent = 'Ready';
-                status.classList.add('is-ready');
-            } else {
-                status.textContent = 'Reading';
-                status.classList.remove('is-ready');
-            }
-        });
-    });
-
-</script>
+<script src="/js/storyGame/read.js"></script>

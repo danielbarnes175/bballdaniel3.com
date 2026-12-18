@@ -1,4 +1,7 @@
 (function () {
+    let activeSocket = null;
+    let cleanupTasks = [];
+
     function storyUrl(code, state, turn) {
         const base = `/games/story/${encodeURIComponent(code)}`;
         if (state === 'active') return `${base}/write?turn=${turn}`;
@@ -7,8 +10,30 @@
         return base;
     }
 
-    function connect({ code, page, turn, navigate = url => { window.location.href = url; } }) {
+    function navigateTo(url) {
+        if (window.swup) {
+            window.swup.navigate(url);
+        } else {
+            window.location.href = url;
+        }
+    }
+
+    function disconnect() {
+        if (activeSocket) {
+            activeSocket.disconnect();
+            activeSocket = null;
+        }
+        cleanupTasks.splice(0).forEach(task => task());
+    }
+
+    function onCleanup(task) {
+        cleanupTasks.push(task);
+    }
+
+    function connect({ code, page, turn, navigate = navigateTo }) {
+        if (activeSocket) activeSocket.disconnect();
         const socket = window.io();
+        activeSocket = socket;
         const goToState = (state, serverTurn) => {
             const shouldOpenActiveTurn = page === 'lobby'
                 || page === 'read'
@@ -31,5 +56,5 @@
         return socket;
     }
 
-    window.StoryGameSocket = { connect };
+    window.StoryGameSocket = { connect, disconnect, onCleanup };
 })();

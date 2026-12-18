@@ -1,4 +1,5 @@
-<div class="story-game-shell story-writing-shell">
+<div class="story-game-shell story-writing-shell" data-story-page="write" data-story-code="{{code}}"
+    data-story-turn="{{room.currentTurn}}" data-scotland-mode="{{room.settings.enableScotlandMode}}">
     <div class="story-stat-row" aria-label="Round information">
         <span class="story-stat"><small>Turn</small><strong>{{add room.currentTurn 1}} / {{room.players.length}}</strong></span>
         <span class="story-stat"><small>Story</small><strong>#{{storyIndex}}</strong></span>
@@ -34,96 +35,4 @@
 <audio id="bagpipe-audio" preload="auto">
     <source src="/audio/bagpipes.mp3" type="audio/mpeg">
 </audio>
-<script nonce="{{cspNonce}}">
-    const scotlandMode = {{ room.settings.enableScotlandMode }};
-
-    if (scotlandMode) {
-        document.body.classList.add('scotland-mode');
-    }
-
-    function playMusic(musicEnabled) {
-        if (musicEnabled) {
-            const bagpipeAudio = document.getElementById('bagpipe-audio');
-            bagpipeAudio.play();
-        }
-    }
-    document.getElementById('writeForm').addEventListener('click', () => playMusic(scotlandMode), { once: true });
-</script>
-
-<script nonce="{{cspNonce}}">
-    const code = "{{code}}";
-    const displayedTurn = {{room.currentTurn}};
-    const socket = StoryGameSocket.connect({ code, page: 'write', turn: displayedTurn });
-    const maxContentLength = 20000;
-    const easyMDE = new EasyMDE({
-        element: document.querySelector('.story-textarea'),
-        autoDownloadFontAwesome: false,
-        toolbar: ["bold", "italic", "|", "preview"],
-        status: ["lines", "words"],
-        spellChecker: false,
-        renderingConfig: {
-            sanitizerFunction: (renderedHTML) => {
-                return DOMPurify.sanitize(renderedHTML, {
-                    ADD_TAGS: ['img', 'h1', 'h2', 'span'],
-                    ADD_ATTR: ['alt', 'title']
-                });
-            }
-        }
-    });
-    easyMDE.codemirror.on('beforeChange', (editor, change) => {
-        const currentLength = editor.getValue().length;
-        const replacedLength = editor.indexFromPos(change.to) - editor.indexFromPos(change.from);
-        const insertedLength = change.text.join('\n').length;
-        const nextLength = currentLength - replacedLength + insertedLength;
-
-        if (nextLength > maxContentLength && nextLength > currentLength) {
-            change.cancel();
-        }
-    });
-    let time = {{ timeLeft }};
-    const timerEl = document.getElementById('timer');
-    const timerEl2 = document.getElementById('timer2');
-    const form = document.getElementById('writeForm');
-    const submitButtons = document.querySelectorAll('.submit-turn-button');
-    const contentField = form.elements.content;
-
-    form.addEventListener('submit', (event) => {
-        const content = easyMDE.value();
-        contentField.value = content;
-
-        if (!content.trim()) {
-            event.preventDefault();
-            easyMDE.codemirror.focus();
-            return;
-        }
-
-        submitButtons.forEach(button => {
-            button.disabled = true;
-            button.textContent = 'Submitting...';
-        });
-    });
-
-    const countdown = setInterval(() => {
-        time--;
-        timerEl.textContent = time;
-        timerEl2.textContent = time;
-        if (time <= 0) {
-            clearInterval(countdown);
-            form.requestSubmit();
-        }
-    }, 1000);
-
-    socket.on('turn-submission-update', updateSubmissionStatus);
-</script>
-<script nonce="{{cspNonce}}">
-    const generatePromptBtn = document.getElementById('generatePromptBtn');
-
-    if (generatePromptBtn) {
-        generatePromptBtn.addEventListener('click', async () => {
-            const response = await fetch('/api/getWritingPrompt');
-            const data = await response.json();
-
-            easyMDE.value(data.prompt);
-        });
-    }
-</script>
+<script src="/js/storyGame/write.js"></script>

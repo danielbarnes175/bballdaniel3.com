@@ -9,7 +9,7 @@
 
     <section class="story-panel story-entry-card">
         {{#if startGame}}
-        <form class="story-form" action="/games/story/create" method="GET">
+        <form class="story-form" action="/games/story/create" method="GET" data-swup-form>
             <label class="story-field" for="story-username">
                 <span>Display name</span>
                 <input id="story-username" type="text" name="username" placeholder="Name"
@@ -19,7 +19,7 @@
         </form>
         {{else}}
         <div class="story-room-chip">Room <strong>{{code}}</strong></div>
-        <form class="story-form" action="/games/story/{{code}}" method="GET">
+        <form class="story-form" action="/games/story/{{code}}" method="GET" data-swup-form>
             <label class="story-field" for="story-username">
                 <span>Display name</span>
                 <input id="story-username" type="text" name="username" placeholder="Name"
