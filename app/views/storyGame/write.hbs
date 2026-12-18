@@ -21,9 +21,7 @@
             <br>
         <form id="writeForm" action="/games/story/{{code}}/write" method="POST">
             <textarea class="story-textarea" name="content" rows="12" maxlength="20000">{{previousContent}}</textarea>
-            <input type="hidden" name="code" value="{{code}}">
             <input type="hidden" name="turn" value="{{room.currentTurn}}">
-            <input type="hidden" name="username" value="{{username}}">
             <div class="story-editor-footer">
                 <button type="submit" class="submit-turn-button">Submit</button>
             </div>
@@ -52,12 +50,10 @@
     document.getElementById('writeForm').addEventListener('click', () => playMusic(scotlandMode), { once: true });
 </script>
 
-<script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">
-    const socket = io();
     const code = "{{code}}";
-    const username = "{{username}}";
-    socket.emit('join-room', code);
+    const displayedTurn = {{room.currentTurn}};
+    const socket = StoryGameSocket.connect({ code, page: 'write', turn: displayedTurn });
     const maxContentLength = 20000;
     const easyMDE = new EasyMDE({
         element: document.querySelector('.story-textarea'),
@@ -89,7 +85,6 @@
     const timerEl2 = document.getElementById('timer2');
     const form = document.getElementById('writeForm');
     const submitButtons = document.querySelectorAll('.submit-turn-button');
-    const submitError = document.getElementById('submit-error');
     const contentField = form.elements.content;
 
     form.addEventListener('submit', (event) => {
@@ -98,12 +93,10 @@
 
         if (!content.trim()) {
             event.preventDefault();
-            submitError.hidden = false;
             easyMDE.codemirror.focus();
             return;
         }
 
-        submitError.hidden = true;
         submitButtons.forEach(button => {
             button.disabled = true;
             button.textContent = 'Submitting...';
@@ -119,18 +112,6 @@
             form.requestSubmit();
         }
     }, 1000);
-
-    socket.on("start-turn", ({ turn, endsIn }) => {
-        window.location.href = `/games/story/${code}/write?turn=${turn}&username=${encodeURIComponent(username)}`;
-    });
-
-    socket.on("start-reading-phase", ({ turn, endsIn }) => {
-        window.location.href = `/games/story/${code}/reading?username=${encodeURIComponent(username)}`;
-    });
-
-    socket.on("game-finished", () => {
-        window.location.href = `/games/story/${code}/results`;
-    });
 
     socket.on('turn-submission-update', updateSubmissionStatus);
 </script>

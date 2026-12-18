@@ -1,8 +1,3 @@
-<div class="results-header">
-    <h1 class="results-title">Final Stories</h1>
-    <p class="results-subtitle">Cast your votes for your favorites</p>
-</div>
-
 <div class="carousel-container">
     <div class="carousel-header">
         <div class="story-counter">
@@ -172,7 +167,6 @@
     (function () {
         const carouselWrapper = document.querySelector('.carousel-wrapper');
         const carouselTrack = document.querySelector('.carousel-track');
-        const carouselDots = document.querySelectorAll('.carousel-dot');
 
         // Top navigation buttons
         const prevBtn = document.querySelector('.prev-btn');
@@ -190,26 +184,13 @@
         let currentSlide = 0;
 
         function scrollToTop() {
-            // Small delay to ensure height animation starts first
             setTimeout(() => {
-                // Try scrolling to the results header first
-                const resultsHeader = document.querySelector('.results-header');
-                if (resultsHeader) {
-                    resultsHeader.scrollIntoView({
+                const carousel = document.querySelector('.carousel-container');
+                if (carousel) {
+                    carousel.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start'
                     });
-                } else {
-                    // Fallback to window scroll
-                    if ('scrollBehavior' in document.documentElement.style) {
-                        window.scrollTo({
-                            top: 0,
-                            behavior: 'smooth'
-                        });
-                    } else {
-                        // Fallback for older browsers
-                        window.scrollTo(0, 0);
-                    }
                 }
             }, 100);
         }
@@ -219,7 +200,6 @@
                 const currentCard = storyCards[currentSlide];
 
                 // Force the card to have auto height temporarily to get true content height
-                const originalHeight = carouselWrapper.style.height;
                 carouselWrapper.style.height = 'auto';
 
                 // Wait a frame for the layout to settle
@@ -241,11 +221,6 @@
             currentStorySpan.textContent = currentSlide + 1;
             if (currentStorySpanBottom) currentStorySpanBottom.textContent = currentSlide + 1;
 
-            // Update dots
-            carouselDots.forEach((dot, index) => {
-                dot.classList.toggle('active', index === currentSlide);
-            });
-
             // Update button states (both top and bottom)
             const isPrevDisabled = currentSlide === 0;
             const isNextDisabled = currentSlide === totalStories - 1;
@@ -265,12 +240,6 @@
             requestAnimationFrame(() => {
                 updateCarouselHeight();
             });
-        }
-
-        function goToSlide(slideIndex) {
-            currentSlide = Math.max(0, Math.min(slideIndex, totalStories - 1));
-            updateCarousel();
-            scrollToTop();
         }
 
         function nextSlide() {
@@ -296,10 +265,6 @@
         // Event listeners for bottom navigation
         if (nextBtnBottom) nextBtnBottom.addEventListener('click', nextSlide);
         if (prevBtnBottom) prevBtnBottom.addEventListener('click', prevSlide);
-
-        carouselDots.forEach((dot, index) => {
-            dot.addEventListener('click', () => goToSlide(index));
-        });
 
         // Keyboard navigation
         document.addEventListener('keydown', (e) => {
@@ -358,13 +323,10 @@
     })();
 </script>
 
-<script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">
     (function () {
         const code = "{{code}}";
-        const username = "{{username}}";
-        const socket = io();
-        socket.emit('join-room', code);
+        const socket = StoryGameSocket.connect({ code, page: 'results' });
 
         // Wire buttons
         document.querySelectorAll('.vote-section').forEach(panel => {
@@ -399,7 +361,7 @@
                     const res = await fetch(`/games/story/${code}/results/vote`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ username, storyIndex, voteType })
+                        body: JSON.stringify({ storyIndex, voteType })
                     });
                     if (!res.ok) return;
                     const data = await res.json();

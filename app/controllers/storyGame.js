@@ -1,6 +1,3 @@
-const { renderMarkdown } = require('../helpers/sanitizeMarkdown');
-const { sendStoryGameToDiscord } = require('../helpers/sendToDiscord');
-const { convertToMedieval } = require('../helpers/convertToMedieval');
 const { getWritingPrompt } = require('../helpers/getWritingPrompt');
 const {
     getStoryToken,
@@ -10,191 +7,21 @@ const {
     safeEqual,
     setStoryToken
 } = require('../helpers/security');
-const crypto = require('crypto');
-
-const rooms = Object.create(null); // Single-process ephemeral game state
-const MAX_PLAYERS = 12;
-const MAX_CONTENT_LENGTH = 20000;
-const MAX_PROMPT_LENGTH = 2000;
-const MAX_ROOMS = 1000;
-const ROOM_IDLE_TTL = 24 * 60 * 60 * 1000;
-
-// Periodic safety sweep: remove finished games older than 60 minutes
-const ONE_HOUR = 60 * 60 * 1000;
-function clearRoomTimers(room) {
-    for (const timer of ['turnTimer', 'readingPhaseTimer', 'cleanupTimeout', 'startDelayTimer']) {
-        if (room[timer]) clearTimeout(room[timer]);
-    }
-}
-
-function deleteRoom(code) {
-    const room = rooms[code];
-    if (room) clearRoomTimers(room);
-    delete rooms[code];
-}
-
-setInterval(() => {
-    const now = Date.now();
-    try {
-        for (const [code, room] of Object.entries(rooms)) {
-            if (!room) continue;
-            const expiredFinishedRoom = room.state === 'finished' && now - (room.completedAt || 0) > ONE_HOUR;
-            const expiredIdleRoom = now - (room.lastActivity || room.createdAt || 0) > ROOM_IDLE_TTL;
-            if (expiredFinishedRoom || expiredIdleRoom) deleteRoom(code);
-        }
-    } catch (e) {
-        // Non-fatal; continue next sweep
-        console.error('StoryGame cleanup sweep error:', e && e.message ? e.message : e);
-    }
-}, 60 * 1000).unref();
-
-function findPlayerByToken(room, token) {
-    if (!room || !token) return null;
-    return room.players.find(player => safeEqual(player.token, token)) || null;
-}
-
-function getAuthenticatedPlayer(req, room, code) {
-    return findPlayerByToken(room, getStoryToken(req, code));
-}
-
-function generateRoomCode() {
-    let code;
-    do code = crypto.randomBytes(8).toString('hex').toUpperCase(); while (rooms[code]);
-    return code;
-}
-
-function publicRoom(room) {
-    return {
-        currentTurn: room.currentTurn,
-        host: room.host,
-        players: room.players.map(({ name }) => ({ name })),
-        settings: room.settings
-    };
-}
-
-function turnSubmissionStatus(room) {
-    return room.players.map(player => ({
-        name: player.name,
-        submitted: Boolean(room.progress && room.progress[player.id] === room.currentTurn)
-    }));
-}
-
-function startTurn(room, code, io) {
-    if (room.state !== 'active' || room.currentTurn >= room.players.length) return;
-    room.turnStartTime = Date.now();
-    room.lastActivity = Date.now();
-    room.submissions = Object.create(null);
-    room.drafts = Object.create(null);
-
-    io.to(code).emit('start-turn', {
-        turn: room.currentTurn,
-        endsIn: room.turnLength / 1000
-    });
-
-    const expectedTurn = room.currentTurn;
-    if (room.turnTimer) clearTimeout(room.turnTimer);
-    room.turnTimer = setTimeout(() => {
-        if (rooms[code] === room && room.state === 'active' && room.currentTurn === expectedTurn) {
-            finishTurn(room, code, io);
-        }
-    }, room.turnLength + room.bufferTime);
-}
-
-function finishTurn(room, code, io) {
-    room.players.forEach((player, index) => {
-        const storyIndex = (index + room.currentTurn) % room.players.length;
-        const story = room.stories[storyIndex];
-        const submission = room.submissions[player.id] || story.content;
-
-        story.content = submission;
-        story.authors.push(player.name);
-        if (room.settings.keepHistory && Array.isArray(story.history)) {
-            story.history.push({
-                turn: room.currentTurn,
-                author: player.name,
-                content: submission,
-                html: renderMarkdown(submission)
-            });
-        }
-    });
-
-    room.currentTurn++;
-
-    // Advance any players who missed submitting so their lastCompletedTurn isn't stale.
-    const justFinishedTurn = room.currentTurn - 1;
-    room.players.forEach(player => {
-        if (room.progress && typeof room.progress[player.id] === 'number') {
-            if (room.progress[player.id] < justFinishedTurn) {
-                room.progress[player.id] = justFinishedTurn;
-            }
-        }
-    });
-
-    // Reading phase logic
-    if (room.settings.enableReadingPhase && room.currentTurn < room.players.length) {
-        room.state = "reading";
-        room.readingPhaseStartTime = Date.now();
-        room.readingVotes = Object.create(null);
-        io.to(code).emit("start-reading-phase", {
-            turn: room.currentTurn,
-            endsIn: room.settings.readingPhaseTime,
-            voters: room.players.map(p => p.name),
-            votes: []
-        });
-
-        // Keep a reference so we can clear if everyone votes early
-        if (room.readingPhaseTimer) clearTimeout(room.readingPhaseTimer);
-        room.readingPhaseTimer = setTimeout(() => {
-            if (rooms[code] === room && room.state === 'reading') {
-                room.state = "active";
-                startTurn(room, code, io);
-            }
-        }, room.settings.readingPhaseTime * 1000);
-    } else if (room.currentTurn >= room.players.length) {
-        room.state = "finished";
-
-        // If Medieval Mode is enabled, convert body to medieval speech
-        if (room.settings.enableMedievalMode) {
-            room.stories = room.stories.map(story => {
-                story.content = convertToMedieval(story.content);
-                return story;
-            });
-        }
-
-        // Initialize per-story like/dislike vote buckets
-        room.resultVotes = room.stories.map(() => ({ likes: [], dislikes: [] }));
-
-        // Mark completion time and schedule cleanup to free memory after 60 minutes
-        room.completedAt = Date.now();
-        const completionMarker = room.completedAt;
-
-        // Clear any prior cleanup timer before scheduling a fresh one
-        if (room.cleanupTimeout) {
-            clearTimeout(room.cleanupTimeout);
-        }
-        room.cleanupTimeout = setTimeout(() => {
-            const current = rooms[code];
-            // Only delete if the room still represents the same finished game
-            if (current && current.state === 'finished' && current.completedAt === completionMarker) {
-                deleteRoom(code);
-            }
-        }, ONE_HOUR);
-
-        io.to(code).emit("game-finished");
-        try {
-            sendStoryGameToDiscord({
-                code,
-                stories: room.stories,
-                players: room.players.map(({ name }) => ({ name })),
-                keepHistory: room.settings.keepHistory
-            });
-        } catch (e) {
-            console.error('Discord notify failed:', e && e.message ? e.message : e);
-        }
-    } else {
-        startTurn(room, code, io); // Schedule next turn
-    }
-}
+const {
+    MAX_CONTENT_LENGTH,
+    MAX_PLAYERS,
+    MAX_PROMPT_LENGTH,
+    MAX_ROOMS,
+    findPlayerByToken,
+    finishTurn,
+    generateRoomCode,
+    getAuthenticatedPlayer,
+    publicRoom,
+    readingPhaseStatus,
+    rooms,
+    startTurn,
+    turnSubmissionStatus
+} = require('../services/storyGameService');
 
 module.exports = {
     createRoom: (req, res) => {
@@ -218,7 +45,7 @@ module.exports = {
             lastActivity: Date.now()
         };
         setStoryToken(res, code, hostToken, publicOrigin(req).startsWith('https://'));
-        res.redirect(`/games/story/${code}?username=${encodeURIComponent(rooms[code].host)}`);
+        res.redirect(`/games/story/${code}`);
     },
 
     joinRoom: (req, res) => {
@@ -232,6 +59,7 @@ module.exports = {
         const presentedToken = getStoryToken(req, code);
         let player = findPlayerByToken(room, presentedToken);
         if (player) username = player.name;
+        if (!player && safeEqual(presentedToken, room.hostToken)) username = room.host;
 
         if (!username && !player) {
             if (room.state !== "waiting") {
@@ -258,11 +86,15 @@ module.exports = {
         }
 
         if (room.state === "active") {
+            if (room.progress && room.progress[player.id] !== room.currentTurn) {
+                return res.redirect(`/games/story/${code}/write?turn=${room.currentTurn}`);
+            }
             return res.render("storyGame/wait", {
                 code,
-                turn: room.currentTurn + 1,
-                username,
-                message: "Game in progress...",
+                turn: room.currentTurn,
+                message: "Please wait...",
+                turnStatus: turnSubmissionStatus(room),
+                canUnsubmit: true,
                 layout: "storyGame"
             });
         }
@@ -287,15 +119,13 @@ module.exports = {
         const code = req.params.code.toUpperCase();
         const room = rooms[code];
         const participant = room && getAuthenticatedPlayer(req, room, code);
-        const username = participant ? participant.name : '';
 
         if (!room || room.state !== "reading") return res.status(404).render('404');
 
         const now = Date.now();
         const elapsed = Math.floor((now - (room.readingPhaseStartTime || now)) / 1000);
         const timeLeft = Math.max(0, (room.settings.readingPhaseTime || 0) - elapsed);
-        const voters = room.players.map(p => p.name);
-        const votes = room.players.filter(p => room.readingVotes && room.readingVotes[p.id]).map(p => p.name);
+        const { voters, votes } = readingPhaseStatus(room);
         // Determine the next story this player will write for
         if (!participant) return res.status(403).send('Not a player');
         const playerIndex = room.players.findIndex(p => p.id === participant.id);
@@ -305,7 +135,6 @@ module.exports = {
 
         res.render("storyGame/read", {
             code,
-            username,
             timeLeft,
             voters,
             votes,
@@ -326,8 +155,7 @@ module.exports = {
 
         if (!room.readingVotes) room.readingVotes = Object.create(null);
         room.readingVotes[player.id] = true;
-        const voters = room.players.map(p => p.name);
-        const votes = room.players.filter(p => room.readingVotes[p.id]).map(p => p.name);
+        const { voters, votes } = readingPhaseStatus(room);
         io.to(code).emit("reading-phase-vote-update", { voters, votes });
 
         // End phase early if all have voted
@@ -361,9 +189,7 @@ module.exports = {
         // Init game state
         room.currentTurn = 0;
         room.bufferTime = 5000;
-        room.submissions = Object.create(null);
-        room.drafts = Object.create(null);
-        room.stories = room.players.map(p => ({ authors: [], content: startingPrompt, history: room.settings.keepHistory ? [] : undefined }));
+        room.stories = room.players.map(() => ({ authors: [], content: startingPrompt, history: room.settings.keepHistory ? [] : undefined }));
         room.state = "active";
         room.progress = Object.create(null);
 
@@ -371,20 +197,14 @@ module.exports = {
         room.players.forEach(player => {
             room.progress[player.id] = -1;
         });
-        room.turnStartTime = Date.now();
-
         const submittedTime = parseInt(req.body.turnTime);
         const validatedTime = isNaN(submittedTime) ? 60 : Math.min(600, Math.max(10, submittedTime));
         room.settings.turnTime = validatedTime;
         room.turnLength = room.settings.turnTime * 1000;
 
-        room.startDelayTimer = setTimeout(() => {
-            startTurn(room, code, io);
-        }, 1000);
+        startTurn(room, code, io);
 
-        io.to(code).emit('game-started');
-
-        res.redirect(`/games/story/${code}?username=${encodeURIComponent(room.host)}`);
+        res.redirect(`/games/story/${code}`);
     },
 
     writeTurn: (req, res) => {
@@ -396,7 +216,6 @@ module.exports = {
 
         const player = getAuthenticatedPlayer(req, room, code);
         if (!player) return res.status(403).send('Not a player');
-        const username = player.name;
         const playerIndex = room.players.findIndex(p => p.id === player.id);
         if (playerIndex === -1) return res.status(404).render('404');
 
@@ -411,11 +230,11 @@ module.exports = {
 
         // Writable turn must be the room.currentTurn; otherwise redirect to server authoritative URL
         if (authoritativeWritableTurn !== room.currentTurn) {
-            return res.status(302).redirect(`/games/story/${code}/write?username=${encodeURIComponent(username)}&turn=${room.currentTurn}`);
+            return res.status(302).redirect(`/games/story/${code}/write?turn=${room.currentTurn}`);
         }
 
         if (isNaN(requestedTurn) || requestedTurn !== room.currentTurn) {
-            return res.status(302).redirect(`/games/story/${code}/write?username=${encodeURIComponent(username)}&turn=${room.currentTurn}`);
+            return res.status(302).redirect(`/games/story/${code}/write?turn=${room.currentTurn}`);
         }
 
         const storyIndex = (playerIndex + room.currentTurn) % room.players.length;
@@ -430,10 +249,10 @@ module.exports = {
         res.render("storyGame/write", {
             code,
             storyIndex: storyIndex + 1,
-            username,
             showGeneratePromptButton,
             previousContent: room.drafts[player.id] || story.content,
             timeLeft,
+            editorAssets: true,
             layout: "storyGame",
             room: publicRoom(room),
             turnStatus: turnSubmissionStatus(room)
@@ -472,18 +291,17 @@ module.exports = {
 
             let nextUrl;
             if (room.state === 'reading') {
-                nextUrl = `/games/story/${code}/reading?username=${encodeURIComponent(player.name)}`;
+                nextUrl = `/games/story/${code}/reading`;
             } else if (room.state === 'finished') {
-                nextUrl = `/games/story/${code}/results?username=${encodeURIComponent(player.name)}`;
+                nextUrl = `/games/story/${code}/results`;
             } else {
-                nextUrl = `/games/story/${code}/write?turn=${room.currentTurn}&username=${encodeURIComponent(player.name)}`;
+                nextUrl = `/games/story/${code}/write?turn=${room.currentTurn}`;
             }
 
             return res.render('storyGame/wait', {
                 code,
                 turn: currentTurn,
-                username: player.name,
-                message: 'Loading next section...',
+                message: 'Loading...',
                 nextUrl,
                 layout: 'storyGame'
             });
@@ -493,7 +311,6 @@ module.exports = {
         res.render("storyGame/wait", {
             code,
             turn: currentTurn,
-            username: player.name,
             message: "Waiting for other players...",
             turnStatus,
             canUnsubmit: true,
@@ -521,18 +338,16 @@ module.exports = {
         room.lastActivity = Date.now();
         req.app.get('io').to(code).emit('turn-submission-update', turnSubmissionStatus(room));
 
-        res.redirect(303, `/games/story/${code}/write?turn=${currentTurn}&username=${encodeURIComponent(player.name)}`);
+        res.redirect(303, `/games/story/${code}/write?turn=${currentTurn}`);
     },
 
     results: (req, res) => {
         const code = req.params.code.toUpperCase();
         const room = rooms[code];
         if (!room || room.state !== "finished") return res.status(404).render('404');
-        const player = getAuthenticatedPlayer(req, room, code);
 
         res.render("storyGame/results", {
             code,
-            username: player ? player.name : '',
             stories: room.stories,
             keepHistory: room.settings.keepHistory,
             votes: room.resultVotes || room.stories.map(() => ({ likes: [], dislikes: [] })),
@@ -597,22 +412,5 @@ module.exports = {
 
     getWritingPrompt: (req, res) => {
         res.json({ prompt: getWritingPrompt() });
-    },
-
-    canJoinSocketRoom: (code, token) => {
-        const room = rooms[String(code || '').toUpperCase()];
-        return Boolean(room && findPlayerByToken(room, token));
-    },
-
-    getTurnSubmissionStatus: (code, token) => {
-        const room = rooms[String(code || '').toUpperCase()];
-        if (!room || room.state !== 'active' || !findPlayerByToken(room, token)) return null;
-        return turnSubmissionStatus(room);
-    },
-
-    getRoomState: (code, token) => {
-        const room = rooms[String(code || '').toUpperCase()];
-        if (!room || !findPlayerByToken(room, token)) return null;
-        return { state: room.state, turn: room.currentTurn };
     }
 };

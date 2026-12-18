@@ -16,11 +16,8 @@
     </section>
 </div>
 
-<script src="/socket.io/socket.io.js"></script>
 <script nonce="{{cspNonce}}">
-    const socket = io();
     const code = "{{code}}";
-    const username = "{{username}}";
     const submittedTurn = Number("{{turn}}");
     const nextUrl = {{{JSONstringify nextUrl}}};
     const loadingStartedAt = Date.now();
@@ -33,28 +30,11 @@
         }, Math.max(0, minimumLoadingTime - elapsed));
     }
 
-    socket.emit('join-room', code);
-
-    socket.on("start-turn", ({ turn, endsIn }) => {
-        continueAfterLoading(`/games/story/${code}/write?turn=${turn}&username=${encodeURIComponent(username)}`);
-    });
-
-    socket.on("start-reading-phase", ({ turn, endsIn }) => {
-        continueAfterLoading(`/games/story/${code}/reading?username=${encodeURIComponent(username)}`);
-    });
-
-    socket.on("game-finished", () => {
-        continueAfterLoading(`/games/story/${code}/results?username=${encodeURIComponent(username)}`);
-    });
-
-    socket.on('room-state', ({ state, turn }) => {
-        if (state === 'reading') {
-            continueAfterLoading(`/games/story/${code}/reading?username=${encodeURIComponent(username)}`);
-        } else if (state === 'finished') {
-            continueAfterLoading(`/games/story/${code}/results?username=${encodeURIComponent(username)}`);
-        } else if (state === 'active' && Number.isFinite(submittedTurn) && turn > submittedTurn) {
-            continueAfterLoading(`/games/story/${code}/write?turn=${turn}&username=${encodeURIComponent(username)}`);
-        }
+    const socket = StoryGameSocket.connect({
+        code,
+        page: 'wait',
+        turn: submittedTurn,
+        navigate: continueAfterLoading
     });
 
     if (typeof nextUrl === 'string' && nextUrl) {

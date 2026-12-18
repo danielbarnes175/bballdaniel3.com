@@ -27,10 +27,12 @@
     <link rel="stylesheet" href="/css/games.css">
     <link rel="stylesheet" href="/css/storyGame/results.css">
     <link rel="stylesheet" href="/css/storyGame/game.css">
-    <link rel="stylesheet" href="/css/storyGame/easyMDE.css">
     <link rel="stylesheet" href="/css/storyGame/scotland.css">
+    {{#if editorAssets}}
+    <link rel="stylesheet" href="/css/storyGame/easyMDE.css">
     <link rel="stylesheet" href="/vendor/font-awesome/css/font-awesome.min.css">
     <link rel="stylesheet" href="/vendor/easymde/easymde.min.css">
+    {{/if}}
     <script defer src="/vendor/swup/swup.umd.js"></script>
     <script defer src="/vendor/swup/forms-plugin.umd.js"></script>
     <script defer src="/vendor/swup/head-plugin.umd.js"></script>
@@ -38,8 +40,12 @@
     <script defer src="/vendor/swup/scripts-plugin.umd.js"></script>
     <script defer type="module" src="/js/swup.js"></script>
     <script defer src="/js/theme.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/storyGame/socket.js"></script>
+    {{#if editorAssets}}
     <script src="/vendor/easymde/easymde.min.js"></script>
     <script src="/vendor/dompurify/purify.min.js"></script>
+    {{/if}}
     {{#each scripts}}
     <script type="text/javascript" src="{{script}}"></script>
     {{/each}}

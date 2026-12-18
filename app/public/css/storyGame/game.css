@@ -658,10 +658,19 @@ body.dark-theme .story-button--secondary:hover:not(:disabled) {
 }
 
 .submission-status ul {
+    display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
 .submission-status li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
     padding: 0.55rem 0.65rem;
     border: 1px solid var(--border-color);
     border-radius: 9px;
@@ -824,34 +833,6 @@ body.dark-theme .unsubmit-turn-button {
     border-color: #d6ad55;
     background: #493b1e;
     color: #ffe3a3;
-}
-
-/* Bring the final screen into the same site palette. */
-.results-header,
-.carousel-btn,
-.contributor-badge,
-.back-btn {
-    background: linear-gradient(135deg, #286b63, #315f79);
-}
-
-.story-number,
-.contributors-label {
-    color: var(--story-accent-strong);
-}
-
-.story-number {
-    background: linear-gradient(135deg, #286b63, #315f79);
-    background-clip: text;
-    -webkit-background-clip: text;
-}
-
-.contributors-section {
-    border-left-color: var(--story-accent);
-    background: var(--story-accent-soft);
-}
-
-body.dark-theme .results-header {
-    background: linear-gradient(135deg, #245c56, #294d61);
 }
 
 @media (max-width: 820px) {
