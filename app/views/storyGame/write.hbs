@@ -1,8 +1,4 @@
 <div class="story-game-shell story-writing-shell">
-    <header class="story-game-header story-writing-header">
-        
-    </header>
-
     <div class="story-stat-row" aria-label="Round information">
         <span class="story-stat"><small>Turn</small><strong>{{add room.currentTurn 1}} / {{room.players.length}}</strong></span>
         <span class="story-stat"><small>Story</small><strong>#{{storyIndex}}</strong></span>
@@ -18,12 +14,11 @@
     {{> submissionStatus players=turnStatus}}
 
     <section class="story-panel story-editor-panel">
-        <div class="story-section-heading story-editor-heading">
             <div class="story-timer" aria-label="Time remaining">
                 <span>Time left</span>
                 <strong><span id="timer">{{timeLeft}}</span><small>s</small></strong>
-            </div> 
-        </div>
+            </div>
+            <br>
         <form id="writeForm" action="/games/story/{{code}}/write" method="POST">
             <textarea class="story-textarea" name="content" rows="12" maxlength="20000">{{previousContent}}</textarea>
             <input type="hidden" name="code" value="{{code}}">
