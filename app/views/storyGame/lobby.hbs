@@ -1,7 +1,7 @@
 <div class="story-game-shell">
     <header class="story-game-header">
         <div>
-            <h1>Story Game Lobby</h1>
+            <h1>Lobby</h1>
         </div>
         <div class="story-room-code"><span>Room code</span><strong>{{code}}</strong></div>
     </header>
@@ -93,10 +93,8 @@
             </form>
             {{else}}
             <div class="story-waiting-host">
-                <span class="story-waiting-icon" aria-hidden="true">✦</span>
-                <span class="story-section-kicker">Everything is ready</span>
                 <h2>Waiting for the host</h2>
-                <p><strong>{{room.host}}</strong> is choosing the game settings. This room will start automatically.</p>
+                <p><strong>{{room.host}}</strong> is choosing the settings. The game will start automatically.</p>
                 <div class="story-loading-dots" aria-label="Waiting"><span></span><span></span><span></span></div>
             </div>
             {{/if}}
